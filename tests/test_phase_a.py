@@ -26,10 +26,10 @@ def write_file(folder, name, columns, rows):
 
 @pytest.fixture
 def inputs(tmp_path):
-    listing = dict(id="1", scrape_id="20260921222910", price="$40,000", price_quote_raw=HUF,
+    listing = dict(id="1", scrape_id="20260921222910", latitude="47.5", longitude="19.1", price="$40,000", price_quote_raw=HUF,
                    price_quote_price_per_night="40000", price_quote_checkin_date="2026-12-01",
                    price_quote_checkout_date="2026-12-04")
-    write_file(tmp_path, "listings", LISTING, [listing, dict(listing, id="2", price_quote_price_per_night="")])
+    write_file(tmp_path, "listings", LISTING, [listing, dict(listing, id="2", latitude="", price_quote_price_per_night="")])
     days = [dict(listing_id="1", date="2026-10-01", available="t"),
             dict(listing_id="1", date="2026-10-02", available="f"),
             dict(listing_id="2", date="2026-10-01", available="f")]
@@ -66,6 +66,7 @@ def test_postgres(inputs):
         # Külön, friss tesztadatbázis szükséges. Minden módosítást visszagörgetünk.
         script(conn, "001_schema.sql")
         script(conn, "003_full.sql")
+        script(conn, "004_enrichment.sql")
         assert conn.scalar(text("SELECT count(*) FROM raw.batch")) == 0
         ingest_listings(conn, folder, SNAPSHOT, 2)
         write_file(folder, "calendar", CALENDAR, days + [days[0]])
@@ -87,8 +88,11 @@ def test_postgres(inputs):
 @pytest.mark.skipif(os.getenv("AIRBNB_TEST_POSTGRES") != "1", reason="külön PostgreSQL-próba")
 def test_full_promotion_and_external_cache(inputs, monkeypatch):
     folder, days = inputs
-    osm = {"elements": [{"type": "node", "id": 1, "lat": 47.5, "lon": 19.1}]}
-    holidays = [{"date": "2026-01-01", "countryCode": "HU", "localName": "Újév", "types": ["Public"]}]
+    metro = dict(type="node", id=1, lat=47.5, lon=19.1, tags=dict(railway="station", station="subway"))
+    museum = dict(type="way", id=1, center=dict(lat=47.5, lon=19.113), tags=dict(tourism="museum"))
+    outside = dict(museum, id=2, center=dict(lat=47.5, lon=19.114))
+    osm = {"elements": [metro, museum, outside, metro]}
+    holidays = [{"date": "2026-12-01", "global": True, "countryCode": "HU", "localName": "Tesztünnep", "types": ["Public"]}]
     calls = []
 
     def download(url, data):
@@ -99,6 +103,7 @@ def test_full_promotion_and_external_cache(inputs, monkeypatch):
     with engine("airbnb_test").connect() as conn:
         script(conn, "001_schema.sql")
         script(conn, "003_full.sql")
+        script(conn, "004_enrichment.sql")
         ingest_listings(conn, folder, SNAPSHOT, 1)
         assert ingest_calendar(conn, folder, SNAPSHOT) == 2
         build_dwh(conn, SNAPSHOT)
@@ -107,9 +112,16 @@ def test_full_promotion_and_external_cache(inputs, monkeypatch):
             build_dwh(conn, SNAPSHOT)
         assert ingest_calendar(conn, folder, SNAPSHOT) == 3
         for offline in (False, True):
-            assert external.ingest_osm(conn, SNAPSHOT, folder, offline) == 1
+            assert external.ingest_osm(conn, SNAPSHOT, folder, offline) == 4
             assert external.ingest_holidays(conn, SNAPSHOT, folder, offline) == {2026: 1}
             assert build_dwh(conn, SNAPSHOT)["availability"] == 3
+            places = conn.execute(text("""SELECT metro_count_1km,tourism_count_1km FROM dwh.dim_listing
+                ORDER BY listing_id""")).all()
+            assert places == [(1, 1), (None, None)]
+            assert conn.execute(text("""SELECT is_hungarian_public_holiday,holiday_name,holiday_source
+                FROM dwh.dim_date WHERE date_key='2026-12-01'""")).one() == (
+                    True, "Tesztünnep", "https://date.nager.at/api/v3/PublicHolidays/2026/HU")
+            assert conn.scalar(text("SELECT count(*) FROM dwh.dim_date WHERE NOT is_hungarian_public_holiday")) == 3
         assert len(calls) == 2
         assert conn.execute(text("SELECT sum(listings),sum(quotes) FROM dwh.price_overview")).one() == (2, 1)
         assert conn.scalar(text("SELECT sum(calendar_days) FROM dwh.monthly_availability")) == 3
@@ -125,11 +137,29 @@ def test_full_rejects_orphan(inputs):
     with engine("airbnb_test").connect() as conn:
         script(conn, "001_schema.sql")
         script(conn, "003_full.sql")
+        script(conn, "004_enrichment.sql")
         ingest_listings(conn, folder, SNAPSHOT, None)
         write_file(folder, "calendar", CALENDAR, days + [dict(days[0], listing_id="3")])
         with pytest.raises(ValueError, match="Ismeretlen"), conn.begin_nested():
             ingest_calendar(conn, folder, SNAPSHOT)
         assert conn.scalar(text("SELECT count(*) FROM raw.calendar")) == 0
+
+
+def test_public_holidays_only():
+    public = {"date": "2027-01-01", "global": True, "countryCode": "HU", "types": ["Public"], "localName": "Újév"}
+    rows = [public, public, dict(public, localName="Második név"), dict(public, types=["Bank"]),
+            dict(public, **{"global": False}, date="2027-01-02")]
+    assert external.public_holidays(rows, 2027) == [dict(day=date(2027, 1, 1), name="Második név / Újév")]
+    with pytest.raises(ValueError):
+        external.public_holidays(rows, 2026)
+
+
+def test_osm_conflicting_identity():
+    point = dict(id=7, type="node", lat=47.5, lon=19.1, tags={"tourism": "viewpoint"})
+    with pytest.raises(ValueError, match="Ellentmondó"):
+        external.osm_points({"elements": [point, dict(point, lon=19.2)]})
+    with pytest.raises(ValueError):
+        external.osm_points({"elements": [point], "remark": "runtime error"})
 
 
 def test_retry(monkeypatch):

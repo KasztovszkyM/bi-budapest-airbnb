@@ -106,6 +106,7 @@ def build_dwh(conn, snapshot):
         raise ValueError("Először töltsd be a naptárt.")
     key = batch["batch_key"]
     script(conn, "002_build.sql", batch=key)
+    script(conn, "005_enrich_dimensions.sql", batch=key)
     params = {"k": key}
     raw_days = conn.execute(text("""SELECT count(*),count(*) FILTER (WHERE available='t')
         FROM raw.calendar WHERE batch_key=:k"""), params).one()
