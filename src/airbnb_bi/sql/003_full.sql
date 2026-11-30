@@ -31,8 +31,8 @@ SELECT s.source_snapshot_date,l.district,l.room_type,l.accommodates,
  percentile_cont(0.75) WITHIN GROUP (ORDER BY f.quoted_nightly_price) AS q3_huf
 FROM (SELECT DISTINCT snapshot_key,listing_key FROM dwh.fact_daily_availability) a
 JOIN dwh.dim_listing l USING (listing_key)
-JOIN dwh.dim_snapshot s USING (snapshot_key)
-LEFT JOIN dwh.fact_price_quote f USING (listing_key,snapshot_key)
+JOIN dwh.dim_snapshot s ON s.snapshot_key=a.snapshot_key
+LEFT JOIN dwh.fact_price_quote f ON f.listing_key=a.listing_key AND f.snapshot_key=a.snapshot_key
 GROUP BY s.source_snapshot_date,l.district,l.room_type,l.accommodates;
 
 CREATE OR REPLACE VIEW dwh.monthly_availability AS

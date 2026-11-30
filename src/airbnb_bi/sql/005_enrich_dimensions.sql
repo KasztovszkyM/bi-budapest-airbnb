@@ -3,7 +3,7 @@ WITH counts AS (
   CASE WHEN l.latitude IS NOT NULL AND l.longitude IS NOT NULL THEN near.metro END AS metro,
   CASE WHEN l.latitude IS NOT NULL AND l.longitude IS NOT NULL THEN near.tourism END AS tourism
  FROM dwh.dim_listing l
- JOIN raw.listing r ON r.listing_id=l.listing_id AND r.batch_key=:batch
+ JOIN raw.listing r ON r.listing_id=l.listing_id AND r.batch_key=:batch AND l.snapshot_key=r.batch_key
  CROSS JOIN LATERAL (
   SELECT count(*) FILTER (WHERE p.metro) AS metro, count(*) FILTER (WHERE p.tourism) AS tourism
   FROM stage.osm_poi p WHERE p.batch_key=r.batch_key

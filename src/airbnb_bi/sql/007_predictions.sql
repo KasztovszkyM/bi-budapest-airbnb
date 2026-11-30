@@ -7,4 +7,5 @@ CREATE OR REPLACE VIEW reporting.predictions AS
 SELECT p.snapshot::text AS snapshot,l.district,l.room_type,l.accommodates,
  p.actual_huf,p.predicted_huf,abs(p.actual_huf-p.predicted_huf) AS absolute_error_huf,
  l.accommodates::text AS capacity_filter
-FROM dwh.price_predictions p JOIN dwh.dim_listing l USING (listing_id);
+FROM dwh.price_predictions p JOIN dwh.dim_snapshot s ON s.source_snapshot_date=p.snapshot
+JOIN dwh.dim_listing l ON l.listing_id=p.listing_id AND l.snapshot_key=s.snapshot_key;

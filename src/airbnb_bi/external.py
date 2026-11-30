@@ -90,11 +90,16 @@ def capture(conn, key, folder, name, url, data, validate, offline):
         with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
             tmp.write(body)
         os.replace(tmp.name, path)
+    origin = conn.execute(text("""SELECT url,request_body,cache_time FROM raw.external_source
+        WHERE source_key=:name AND sha256=:sha ORDER BY registered_at LIMIT 1"""),
+        dict(name=name, sha=sha)).mappings().first() if cached else None
     conn.execute(text("""INSERT INTO raw.external_source
         (batch_key,source_key,url,request_body,sha256,records,cache_time)
         VALUES (:key,:name,:url,:request,:sha,:count,:stamp) ON CONFLICT DO NOTHING"""),
-        dict(key=key, name=name, url=url, request=data.decode() if data else None, sha=sha,
-             count=count, stamp=datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)))
+        dict(key=key, name=name, url=origin["url"] if origin else url,
+             request=origin["request_body"] if origin else data.decode() if data else None, sha=sha,
+             count=count, stamp=origin["cache_time"] if origin else
+             datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)))
     return count, rows
 
 

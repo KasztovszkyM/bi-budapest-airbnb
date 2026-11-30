@@ -8,9 +8,10 @@ SELECT s.source_snapshot_date::text AS snapshot, l.listing_id, l.district, l.roo
  CASE WHEN l.tourism_count_1km > 0 THEN 'Van turisztikai pont' WHEN l.tourism_count_1km = 0 THEN 'Nincs turisztikai pont'
       ELSE 'Ismeretlen' END AS tourism_area,
  l.bedrooms,l.bathrooms,l.metro_count_1km,l.tourism_count_1km,
- l.accommodates::text AS capacity_filter
+ l.accommodates::text AS capacity_filter,
+ round(l.latitude,2) AS latitude_grid,round(l.longitude,2) AS longitude_grid
 FROM raw.listing r JOIN dwh.dim_snapshot s ON s.snapshot_key=r.batch_key
-JOIN dwh.dim_listing l USING (listing_id)
+JOIN dwh.dim_listing l ON l.listing_id=r.listing_id AND l.snapshot_key=r.batch_key
 LEFT JOIN dwh.fact_price_quote q ON q.snapshot_key=s.snapshot_key AND q.listing_key=l.listing_key;
 
 CREATE OR REPLACE VIEW reporting.availability AS

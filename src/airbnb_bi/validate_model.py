@@ -37,7 +37,7 @@ def dataset(snapshot, folder):
                                {"day": snapshot})
         frame = pd.read_sql(text("""SELECT l.listing_id,l.district,l.room_type,l.accommodates,l.bedrooms,
             l.bathrooms,l.latitude,l.longitude,l.metro_count_1km,l.tourism_count_1km
-            FROM raw.listing r JOIN dwh.dim_listing l USING(listing_id)
+            FROM raw.listing r JOIN dwh.dim_listing l ON l.listing_id=r.listing_id AND l.snapshot_key=r.batch_key
             JOIN raw.batch b USING(batch_key) WHERE b.source_snapshot_date=:day ORDER BY l.listing_id"""),
             conn, params={"day": snapshot})
     if not expected or digest(folder, "listings") != expected:

@@ -58,6 +58,7 @@ def main():
                 script(conn, "001_schema.sql")
                 script(conn, "003_full.sql")
                 script(conn, "004_enrichment.sql")
+                script(conn, "008_snapshot_history.sql")
                 script(conn, "006_reports.sql")
                 pipeline = JOBS if args.with_external else LOCAL_JOBS
                 for job in pipeline if args.job == "run-all" else [args.job]:
@@ -82,7 +83,9 @@ def main():
                     conn.execute(text("""INSERT INTO raw.job_run (run_id,job,batch_key,started_at,records)
                         VALUES (:run,:job,:batch,:started,cast(:records AS jsonb))"""),
                         dict(run=run, job=job, batch=batch_id, started=started_at, records=json.dumps(counts)))
-                    log(job, "processed", batch_id=batch_id, records=counts)
+                    rejected = conn.scalar(text("""SELECT coalesce(sum(row_count),0) FROM raw.calendar_rejection
+                                                    WHERE batch_key=:batch"""), {"batch": batch_id})
+                    log(job, "processed", batch_id=batch_id, records=counts, calendar_rejected=rejected)
         log(args.job, "committed" if args.job != "inspect" else "done")
     except Exception as exc:
         log(job, "failed", error=type(exc).__name__, detail=str(exc).splitlines()[0])

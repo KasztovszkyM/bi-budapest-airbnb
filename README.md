@@ -36,7 +36,25 @@ A helyi `run-all` egy tranzakcióban hajtja végre az `ingest_listings`, `ingest
 .\.venv\Scripts\airbnb-bi run-all --full --input-dir example-data --snapshot-date 2026-09-21
 ```
 
-A parancs üres adatbázison és az A fázis mintáján is fut. Bővítéskor az eredeti batch, a meglévő kulcsok és a forrásfájlok lenyomatai megmaradnak. Külön indított joboknál a naptár bővítéséig a DWH-építés vár. Azonos bemenettel a teljes parancs megismételhető. A teljes snapshotról mintára visszaváltáshoz külön adatbázis szükséges. Mindkét fájl folyamatos olvasással és PostgreSQL COPY-val tölthető. Az adatbázis egyetlen forrás-snapshotot kezel.
+A parancs üres adatbázison és az A fázis mintáján is fut. Bővítéskor az eredeti batch, a meglévő kulcsok és a forrásfájlok lenyomatai megmaradnak. Külön indított joboknál a naptár bővítéséig a DWH-építés vár. Azonos bemenettel a teljes parancs megismételhető. A teljes snapshotról mintára visszaváltáshoz külön adatbázis szükséges. Mindkét fájl folyamatos olvasással és PostgreSQL COPY-val tölthető.
+
+### Másik snapshot betöltése
+
+Töltsd le az Inside Airbnb azonos budapesti snapshotból származó `listings.csv.gz` és `calendar.csv.gz` fájlját, majd tedd őket például a `data/raw/YYYY-MM-DD/` könyvtárba. A dátum egyezzen a listings `scrape_id` dátumával.
+
+```powershell
+.\.venv\Scripts\airbnb-bi run-all --full --with-external --input-dir data/raw/YYYY-MM-DD --snapshot-date YYYY-MM-DD
+```
+
+A jobok külön is indíthatók. A `--with-external` az OSM- és ünnepnapi jobot is futtatja, amelyek saját snapshotkönyvtárukban cache-elik a válaszokat. Meglévő cache esetén a `--offline` ezt használja. A DWH snapshotonként külön ingatlandimenzió-sort és tényrekordokat tárol, így egy korábbi snapshot jellemzői megmaradnak. A naptárban az ugyanazon snapshot listings állományában hiányzó ingatlanok sorai kimaradnak, az elutasítások azonosítónkénti darabszáma a `raw.calendar_rejection` táblában megmarad.
+
+Az Inside Airbnb fájlpárját jelenleg a felhasználó tölti le. A pipeline automatikusan letölti a szükséges OSM- és ünnepnapi válaszokat, ha azok nincsenek cache-ben. Az árajánlat-modell tanítása külön parancs. Új snapshot betöltése önmagában nem tanítja újra a modellt és nem készít új becsléseket.
+
+Az elfogadási próbához az Inside Airbnb 2026-06-28-i budapesti állományát töltöttük be a 2026-09-21-i mellé. A júniusi forrás 11 454 ingatlant és 4 182 536 naptári sort tartalmazott. A naptárban öt ismeretlen ingatlanhoz 1 825 sor tartozott, ezeket a `raw.calendar_rejection` nyilvántartja. A DWH-ba 4 180 711 napi tény és 10 549 elfogadott árajánlat került. Ugyanaz a fájlpár második futtatása után a darabszámok nem változtak. A szeptemberi snapshotban 11 240 ingatlan, 4 102 602 napi tény és 10 080 árajánlat maradt.
+
+A próba mindkét snapshothoz ugyanazt a 2026-11-23-i OSM-cache-t és a 2026–2027-es ünnepnapi válaszokat használta. Az OSM és a két Airbnb-snapshot időpontja eltér. A júniusi snapshot korábbi a szeptemberinél, így a próba egy második, eltérő valódi pillanatfelvétel feldolgozását igazolja.
+
+A helyi gépen a teljes júniusi első betöltés naptári ingesztiója 129 másodpercet, a DWH építése 3 407 másodpercet vett igénybe. Az azonos bemenettel megismételt DWH-építés 27 másodpercig tartott. A két pillanatfelvétel naptári tényértékeit és árajánlatait forrássoronként ellenőriztük. A teljes méretű ellenőrzés a `$env:AIRBNB_TEST_LARGE = "1"` beállítással futtatható.
 
 A `raw.source_lineage` nézetben a fájlnevekhez visszakereshető a batch, a snapshot, a forrás, a betöltés ideje és a SHA-256. A `sample_limit` teljes betöltésnél NULL. Az ajánlatiár-kizárások okait a `stage.listing.quote_status` mező tárolja. A `dwh.price_overview` az ingatlanszámot, az elfogadott ajánlatok számát és az árkvartiliseket adja. A `dwh.monthly_availability` súlyozott havi arányt képez a megfigyelt ingatlan–napokból.
 
@@ -116,9 +134,10 @@ A telepítő kiírja a három helyi dashboard címét. A **Budapest Airbnb – p
 |---|---|
 | Piaci áráttekintés | Ingatlanszám, medián és kvartilisek Ft/éj egységben. A kerületi táblázat egy kerületére kattintva az egyedi ingatlanok és jellemzőik listája szűkül. A Metabase egy lekérdezésben 2000 részletsort jelenít meg, ezért nagyobb kerület esetén a szállástípus és a férőhely szűrővel lehet tovább szűkíteni. |
 | Naptári elérhetőség | A havi oszlopra kattintva a napi grafikon és a napok jellege szerinti táblázat a kiválasztott hónapra szűkül. A Hónap szűrő törlésével visszatér a teljes időszak. A százalék számlálója az elérhető, nevezője az összes megfigyelt ingatlan–nap. |
-| Lokáció és árbecslés | Az ellenőrzött ajánlatok összevetése metró- és turisztikai környezet, valamint kerület szerint. Az utolsó táblázat az elkülönített tesztingatlanok becsléseit és hibamutatóit mutatja. |
+| Lokáció és árbecslés | Az ellenőrzött ajánlatok összevetése metró- és turisztikai környezet, valamint kerület szerint. A tesztingatlanok becslései és hibamutatói mellett rácstérkép mutatja az ingatlanok koncentrációját. A koordináták közelítő értékek. |
 
 A forrásban a `neighbourhood` mező mind a 11 240 ingatlannál üres, ezért köztes városrészszintet nem lehet belőle megbízhatóan kialakítani.
+A rácstérkép a koordinátákat 0,01 fokos cellákba csoportosítja, és a cellánkénti ingatlanszámot mutatja. A háttércsempékhez internetkapcsolat szükséges. A megjelenített helyek adatvédelmi eltolást tartalmazhatnak.
 
 A telepítéskor elérhető legutolsó snapshot az alapértelmezett. Mindhárom oldal külön szűrhető. A beépített felület nyelve a Metabase felhasználói nyelvi beállításától függ.
 

@@ -19,12 +19,13 @@ PAGES = [
       ("Napi elérhetőség (%)", "line", ["arány"], ["day"]),
       ("Napok jellege és elérhetősége", "table", ["elérhető", "nap", "arány"], ["day_type", "holiday_type"])]),
     ("Lokáció és árbecslés", "listing_market", COMMON,
-     "Az OSM-objektumok és az ajánlati árak összefüggése. A becslések és a MAE az elkülönített tesztingatlanokra vonatkoznak. Az OSM-térképállapot eltér a snapshot időpontjától.", [
+     "Az OSM-objektumok és az ajánlati árak összefüggése. A térkép közelítő koordinátákból készült. A becslések az elkülönített tesztingatlanokra vonatkoznak, a térképállapot eltér a snapshot időpontjától.", [
       ("Ajánlati ár és metróközelség (Ft/éj)", "bar", ["medián"], ["metro_area"]),
       ("Ajánlati ár és turisztikai környezet (Ft/éj)", "bar", ["medián"], ["tourism_area"]),
       ("Kerületi összevetés az 1 km-es körzet szerint", "table", PRICE,
        ["district", "metro_area", "tourism_area"]),
-      ("Tesztadatok megfigyelt és becsült ára (Ft/éj)", "table", ["actual", "predicted", "mae"], ["district"])])
+      ("Tesztadatok megfigyelt és becsült ára (Ft/éj)", "table", ["actual", "predicted", "mae"], ["district"]),
+      ("Szálláshelyek térbeli koncentrációja", "map", ["ingatlan"], ["latitude_grid", "longitude_grid"])])
 ]
 
 
@@ -89,9 +90,17 @@ def configure(mb, db, tables, collection, snapshot):
             if groups:
                 query["breakout"] = [field(k) if k != "day" else
                                      ["field", fields[k]["id"], {"temporal-unit": "day"}] for k in groups]
+            if display == "map":
+                query["filter"] = ["and", ["not-null", field("latitude_grid")],
+                                   ["not-null", field("longitude_grid")]]
+                query["breakout"] = [["field", fields[k]["id"],
+                    {"binning": {"strategy": "bin-width", "bin-width": 0.01}}] for k in groups]
             body = {"name": name, "collection_id": collection, "display": display,
                     "dataset_query": {"type": "query", "database": db, "query": query},
                     "visualization_settings": {}, "description": description}
+            if display == "map":
+                body["visualization_settings"] = {"map.type": "grid", "map.latitude_column": "latitude_grid",
+                                                  "map.longitude_column": "longitude_grid", "map.metric": "count"}
             card = known.get(("card", name))
             saved = mb.api("PUT" if card else "POST", f"card/{card}" if card else "card", body)
             card = saved["id"]

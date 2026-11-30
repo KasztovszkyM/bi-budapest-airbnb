@@ -67,6 +67,7 @@ def test_postgres(inputs):
         script(conn, "001_schema.sql")
         script(conn, "003_full.sql")
         script(conn, "004_enrichment.sql")
+        script(conn, "008_snapshot_history.sql")
         assert conn.scalar(text("SELECT count(*) FROM raw.batch")) == 0
         ingest_listings(conn, folder, SNAPSHOT, 2)
         write_file(folder, "calendar", CALENDAR, days + [days[0]])
@@ -104,6 +105,7 @@ def test_full_promotion_and_external_cache(inputs, monkeypatch):
         script(conn, "001_schema.sql")
         script(conn, "003_full.sql")
         script(conn, "004_enrichment.sql")
+        script(conn, "008_snapshot_history.sql")
         ingest_listings(conn, folder, SNAPSHOT, 1)
         assert ingest_calendar(conn, folder, SNAPSHOT) == 2
         build_dwh(conn, SNAPSHOT)
@@ -138,11 +140,13 @@ def test_full_rejects_orphan(inputs):
         script(conn, "001_schema.sql")
         script(conn, "003_full.sql")
         script(conn, "004_enrichment.sql")
+        script(conn, "008_snapshot_history.sql")
         ingest_listings(conn, folder, SNAPSHOT, None)
         write_file(folder, "calendar", CALENDAR, days + [dict(days[0], listing_id="3")])
-        with pytest.raises(ValueError, match="Ismeretlen"), conn.begin_nested():
-            ingest_calendar(conn, folder, SNAPSHOT)
-        assert conn.scalar(text("SELECT count(*) FROM raw.calendar")) == 0
+        assert ingest_calendar(conn, folder, SNAPSHOT) == 3
+        assert conn.scalar(text("SELECT count(*) FROM raw.calendar")) == 3
+        assert conn.execute(text("SELECT listing_id,row_count,reason FROM raw.calendar_rejection")).one() == (
+            "3", 1, "missing_listing")
 
 
 def test_public_holidays_only():
@@ -177,4 +181,36 @@ def test_retry(monkeypatch):
     monkeypatch.setattr(external.time, "sleep", lambda seconds: None)
     assert external.download("https://example.invalid") == b"ok"
     assert len(attempts) == 2
+
+
+@pytest.mark.skipif(os.getenv("AIRBNB_TEST_POSTGRES") != "1", reason="külön PostgreSQL-próba")
+def test_two_snapshots_preserve_listing_attributes_and_facts(inputs, tmp_path):
+    folder, days = inputs
+    later = tmp_path / "later"
+    later.mkdir()
+    listing = dict(id="1", scrape_id="20261201222910", latitude="47.6", longitude="19.2",
+                   room_type="Private room", neighbourhood_cleansed="VII. kerület",
+                   price="$50,000", price_quote_raw=HUF, price_quote_price_per_night="50000",
+                   price_quote_checkin_date="2026-12-01", price_quote_checkout_date="2026-12-04")
+    write_file(later, "listings", LISTING, [listing])
+    write_file(later, "calendar", CALENDAR, [dict(listing_id="1", date="2026-10-01", available="f")])
+    with engine("airbnb_test").connect() as conn:
+        for sql in ("001_schema.sql", "003_full.sql", "004_enrichment.sql", "008_snapshot_history.sql"):
+            script(conn, sql)
+        ingest_listings(conn, folder, SNAPSHOT, 2)
+        ingest_calendar(conn, folder, SNAPSHOT)
+        build_dwh(conn, SNAPSHOT)
+        later_date = date(2026, 12, 1)
+        for _ in range(2):
+            ingest_listings(conn, later, later_date, 1)
+            ingest_calendar(conn, later, later_date)
+            assert build_dwh(conn, later_date)["availability"] == 1
+        records = conn.execute(text("""SELECT s.source_snapshot_date,l.listing_id,l.room_type,
+            l.latitude,f.available_flag,q.quoted_nightly_price
+            FROM dwh.fact_daily_availability f JOIN dwh.dim_listing l USING(listing_key)
+            JOIN dwh.dim_snapshot s ON s.snapshot_key=f.snapshot_key
+            LEFT JOIN dwh.fact_price_quote q ON q.listing_key=f.listing_key AND q.snapshot_key=f.snapshot_key
+            WHERE l.listing_id=1 AND f.date_key='2026-10-01' ORDER BY s.source_snapshot_date""")).all()
+        assert [(r[0], r[1], r[2], int(r[4]), int(r[5])) for r in records] == [
+            (SNAPSHOT, 1, "", 1, 40000), (later_date, 1, "Private room", 0, 50000)]
 

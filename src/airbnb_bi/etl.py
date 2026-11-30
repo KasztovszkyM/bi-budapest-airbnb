@@ -1,4 +1,5 @@
 from datetime import date
+from collections import Counter
 from itertools import chain, islice
 from pathlib import Path
 
@@ -25,7 +26,8 @@ def batch_for(conn, snapshot):
 
 def ingest_listings(conn, folder, snapshot, limit):
     checksum = digest(folder, "listings")
-    previous = conn.execute(text("SELECT * FROM raw.batch")).mappings().first()
+    previous = conn.execute(text("SELECT * FROM raw.batch WHERE source_snapshot_date=:day"),
+                            {"day": snapshot}).mappings().first()
     existing = set()
     if previous:
         if (previous["listings_sha256"], previous["source_snapshot_date"]) != (checksum, snapshot):
@@ -76,12 +78,14 @@ def ingest_calendar(conn, folder, snapshot):
                                 {"k": key}).scalars()) if batch["calendar_pending"] else set()
     seen = set()
     count = 0
+    rejected = Counter()
     with reader(folder, "calendar") as rows, conn.connection.driver_connection.cursor().copy(
             "COPY raw.calendar FROM STDIN") as copy:
         for row in rows:
             listing = row["listing_id"]
             if listing not in selected and batch["sample_limit"] is None:
-                raise ValueError("Ismeretlen listing_id a teljes naptárban.")
+                rejected[listing] += 1
+                continue
             if listing in existing:
                 seen.add(listing)
                 count += 1
@@ -95,6 +99,10 @@ def ingest_calendar(conn, folder, snapshot):
                 count += 1
     if seen != selected:
         raise ValueError("A minta egy vagy több ingatlanához hiányzik a naptár.")
+    if rejected:
+        conn.execute(text("""INSERT INTO raw.calendar_rejection (batch_key,listing_id,row_count,reason)
+            VALUES (:batch,:listing,:count,'missing_listing')"""),
+            [dict(batch=key,listing=listing,count=rows) for listing, rows in rejected.items()])
     conn.execute(text("UPDATE raw.batch SET calendar_sha256=:sha, calendar_pending=false WHERE batch_key=:k"),
                  dict(sha=sha,k=key))
     return count

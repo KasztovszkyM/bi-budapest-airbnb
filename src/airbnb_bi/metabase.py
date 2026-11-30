@@ -58,6 +58,7 @@ class Metabase:
         if db and (db["engine"] != "postgres" or db["details"].get("user") != ROLE):
             raise ValueError("A riportkapcsolat neve már foglalt egy másik adatforráshoz.")
         with engine().begin() as conn:
+            script(conn, "008_snapshot_history.sql")
             script(conn, "006_reports.sql")
             script(conn, "007_predictions.sql")
             if not db:
@@ -89,7 +90,8 @@ class Metabase:
                       if t["schema"] == "reporting" and t["fields"]}
             if {"listing_market", "availability", "predictions"} <= tables.keys():
                 listing_fields = {field["name"] for field in tables["listing_market"]["fields"]}
-                if {"bedrooms", "bathrooms", "metro_count_1km", "tourism_count_1km", "capacity_filter"} <= listing_fields:
+                if {"bedrooms", "bathrooms", "metro_count_1km", "tourism_count_1km", "capacity_filter",
+                    "latitude_grid", "longitude_grid"} <= listing_fields:
                     return tables
             time.sleep(2)
         raise RuntimeError("A Metabase még nem látja a két riportnézetet.")
@@ -103,6 +105,9 @@ def install():
     tables = mb.metadata(db)
     for table in tables.values():
         for field in table["fields"]:
+            geo_type = {"latitude_grid": "type/Latitude", "longitude_grid": "type/Longitude"}.get(field["name"])
+            if geo_type and field.get("semantic_type") != geo_type:
+                mb.api("PUT", f"field/{field['id']}", {"semantic_type": geo_type})
             label = LABELS.get(field["name"])
             if label and field["display_name"] != label:
                 mb.api("PUT", f"field/{field['id']}", {"display_name": label})
