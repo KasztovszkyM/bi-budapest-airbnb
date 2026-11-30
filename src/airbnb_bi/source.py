@@ -31,7 +31,7 @@ def digest(folder, name):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def quote_status(row):
+def quote_status(row, price_limit=1_000_000):
     value = row["price_quote_price_per_night"]
     if not value:
         return "missing"
@@ -42,7 +42,7 @@ def quote_status(row):
     except InvalidOperation:
         return "invalid_price"
     # Konzervatív mintabetöltési küszöb, nem piaci becslés.
-    if price > 1_000_000:
+    if price_limit is not None and price > price_limit:
         return "review_price"
     try:
         quote = json.loads(row["price_quote_raw"])["quote"]

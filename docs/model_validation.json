@@ -1,0 +1,510 @@
+{
+  "protocol": {
+    "split": "RepeatedKFold",
+    "folds": 5,
+    "repeats": 3,
+    "seed": 20261130,
+    "pairing": "azonos ingatlanok minden módszerben",
+    "external_validation": false
+  },
+  "thresholds": {
+    "500000": {
+      "unique_listings": 10006,
+      "metrics": {
+        "median": {
+          "n": 30018,
+          "median_price_huf": 34432.75,
+          "mae_huf": 20322.73003431275,
+          "medae_huf": 9968.197500000002,
+          "fraction_error_within_10000_huf": 0.500966087014458,
+          "price_quantiles_huf": [
+            34432.75,
+            75000.0,
+            257798.5
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15009,
+              "mae_huf": 8707.228798720766,
+              "error_share": 0.21422389570740608
+            },
+            "50_to_90_percentile": {
+              "count": 12012,
+              "mae_huf": 13046.548086080587,
+              "error_share": 0.2568899661410559
+            },
+            "90_to_99_percentile": {
+              "count": 2697,
+              "mae_huf": 83557.81586392288,
+              "error_share": 0.3694062376239408
+            },
+            "top_1_percent": {
+              "count": 300,
+              "mae_huf": 324301.16044999997,
+              "error_share": 0.15947990052759708
+            }
+          }
+        },
+        "group_median": {
+          "n": 30018,
+          "median_price_huf": 34432.75,
+          "mae_huf": 19974.20499633553,
+          "medae_huf": 9732.5,
+          "fraction_error_within_10000_huf": 0.5117929242454528,
+          "price_quantiles_huf": [
+            34432.75,
+            75000.0,
+            257798.5
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15009,
+              "mae_huf": 8895.88266073689,
+              "error_share": 0.22268427360110027
+            },
+            "50_to_90_percentile": {
+              "count": 12012,
+              "mae_huf": 12405.255682234432,
+              "error_share": 0.24852483112710674
+            },
+            "90_to_99_percentile": {
+              "count": 2697,
+              "mae_huf": 81585.42289951799,
+              "error_share": 0.3669798843632361
+            },
+            "top_1_percent": {
+              "count": 300,
+              "mae_huf": 323398.55303333333,
+              "error_share": 0.161811010908557
+            }
+          }
+        },
+        "without_osm": {
+          "n": 30018,
+          "median_price_huf": 34432.75,
+          "mae_huf": 16363.86315000866,
+          "medae_huf": 7876.175134770216,
+          "fraction_error_within_10000_huf": 0.5976747284962356,
+          "price_quantiles_huf": [
+            34432.75,
+            75000.0,
+            257798.5
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15009,
+              "mae_huf": 6868.940392127436,
+              "error_share": 0.20988138097829914
+            },
+            "50_to_90_percentile": {
+              "count": 12012,
+              "mae_huf": 11835.210475459879,
+              "error_share": 0.2894167865464343
+            },
+            "90_to_99_percentile": {
+              "count": 2697,
+              "mae_huf": 60311.32329819265,
+              "error_share": 0.3311404325983481
+            },
+            "top_1_percent": {
+              "count": 300,
+              "mae_huf": 277634.43508356524,
+              "error_share": 0.1695613998769183
+            }
+          }
+        },
+        "with_osm": {
+          "n": 30018,
+          "median_price_huf": 34432.75,
+          "mae_huf": 16337.64612451982,
+          "medae_huf": 7815.306212058522,
+          "fraction_error_within_10000_huf": 0.599240455726564,
+          "price_quantiles_huf": [
+            34432.75,
+            75000.0,
+            257798.5
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15009,
+              "mae_huf": 6848.403968105541,
+              "error_share": 0.20958967760439304
+            },
+            "50_to_90_percentile": {
+              "count": 12012,
+              "mae_huf": 11836.753953638945,
+              "error_share": 0.28991901834208583
+            },
+            "90_to_99_percentile": {
+              "count": 2697,
+              "mae_huf": 60075.78058702299,
+              "error_share": 0.33037648686700455
+            },
+            "top_1_percent": {
+              "count": 300,
+              "mae_huf": 278094.32491409295,
+              "error_share": 0.17011481718651664
+            }
+          }
+        }
+      },
+      "paired_osm_improvement_huf": {
+        "mean": 26.21702548883718,
+        "bootstrap_95_percent": [
+          -6.476022516166805,
+          59.07775940585307
+        ],
+        "fold_differences": [
+          -29.972892438529378,
+          -9.995932396486408,
+          96.18143977580884,
+          -14.49778492032976,
+          6.405281441995354,
+          -46.280221302524474,
+          -4.750895534492478,
+          61.81171707323778,
+          25.630797977938194,
+          126.83561133229361,
+          -22.21048491071454,
+          -20.964947851610592,
+          66.96650236212002,
+          33.013122965242765,
+          124.95525954638806
+        ]
+      }
+    },
+    "1000000": {
+      "unique_listings": 10080,
+      "metrics": {
+        "median": {
+          "n": 30240,
+          "median_price_huf": 34629.835,
+          "mae_huf": 24822.712963624337,
+          "medae_huf": 10087.0,
+          "fraction_error_within_10000_huf": 0.49619708994708994,
+          "price_quantiles_huf": [
+            34629.835,
+            77910.12800000001,
+            413209.86000000115
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15120,
+              "mae_huf": 8791.869257936509,
+              "error_share": 0.17709323857590176
+            },
+            "50_to_90_percentile": {
+              "count": 12096,
+              "mae_huf": 13481.878801256615,
+              "error_share": 0.2172506900597563
+            },
+            "90_to_99_percentile": {
+              "count": 2721,
+              "mae_huf": 103100.19008452776,
+              "error_share": 0.3737291521079904
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 574565.5235643565,
+              "error_share": 0.23192691925635167
+            }
+          }
+        },
+        "group_median": {
+          "n": 30240,
+          "median_price_huf": 34629.835,
+          "mae_huf": 24536.970676256613,
+          "medae_huf": 9863.79,
+          "fraction_error_within_10000_huf": 0.5056547619047619,
+          "price_quantiles_huf": [
+            34629.835,
+            77910.12800000001,
+            413209.86000000115
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15120,
+              "mae_huf": 9110.535325727513,
+              "error_share": 0.18564914646418418
+            },
+            "50_to_90_percentile": {
+              "count": 12096,
+              "mae_huf": 12833.869711061508,
+              "error_share": 0.2092168569689053
+            },
+            "90_to_99_percentile": {
+              "count": 2721,
+              "mae_huf": 101100.24238882762,
+              "error_share": 0.3707473093492763
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 573975.0876567657,
+              "error_share": 0.2343866872176342
+            }
+          }
+        },
+        "without_osm": {
+          "n": 30240,
+          "median_price_huf": 34629.835,
+          "mae_huf": 20847.579192760983,
+          "medae_huf": 7967.567557873201,
+          "fraction_error_within_10000_huf": 0.5920634920634921,
+          "price_quantiles_huf": [
+            34629.835,
+            77910.12800000001,
+            413209.86000000115
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15120,
+              "mae_huf": 7005.676757496793,
+              "error_share": 0.16802134897104531
+            },
+            "50_to_90_percentile": {
+              "count": 12096,
+              "mae_huf": 12189.623660757026,
+              "error_share": 0.23388084627091277
+            },
+            "90_to_99_percentile": {
+              "count": 2721,
+              "mae_huf": 76799.20506333598,
+              "error_share": 0.331472762283523
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 554747.978342859,
+              "error_share": 0.26662504247451874
+            }
+          }
+        },
+        "with_osm": {
+          "n": 30240,
+          "median_price_huf": 34629.835,
+          "mae_huf": 20780.1144937764,
+          "medae_huf": 7905.959940343244,
+          "fraction_error_within_10000_huf": 0.5949074074074074,
+          "price_quantiles_huf": [
+            34629.835,
+            77910.12800000001,
+            413209.86000000115
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15120,
+              "mae_huf": 6955.118628079034,
+              "error_share": 0.1673503442476719
+            },
+            "50_to_90_percentile": {
+              "count": 12096,
+              "mae_huf": 12114.959630941703,
+              "error_share": 0.23320294283402737
+            },
+            "90_to_99_percentile": {
+              "count": 2721,
+              "mae_huf": 76614.44010372505,
+              "error_share": 0.33174886902668854
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 555177.6416407153,
+              "error_share": 0.26769784389161233
+            }
+          }
+        }
+      },
+      "paired_osm_improvement_huf": {
+        "mean": 67.46469898457555,
+        "bootstrap_95_percent": [
+          27.274840573450962,
+          107.78037670159507
+        ],
+        "fold_differences": [
+          56.74177412626051,
+          109.41753358843367,
+          7.69696469731544,
+          52.236753190669354,
+          118.83138833669086,
+          -78.11001314160266,
+          42.948861214505655,
+          28.502789162559903,
+          83.22109160443087,
+          53.471004794513426,
+          7.492956447927005,
+          211.27515733718644,
+          36.38429438794836,
+          136.4339495297,
+          145.64879153042764
+        ]
+      }
+    },
+    "no_limit": {
+      "unique_listings": 10113,
+      "metrics": {
+        "median": {
+          "n": 30339,
+          "median_price_huf": 34689.0,
+          "mae_huf": 32637.67038366459,
+          "medae_huf": 10148.5,
+          "fraction_error_within_10000_huf": 0.49289693134249646,
+          "price_quantiles_huf": [
+            34689.0,
+            79371.0,
+            562112.0
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15171,
+              "mae_huf": 8819.061955045812,
+              "error_share": 0.13511892704615452
+            },
+            "50_to_90_percentile": {
+              "count": 12135,
+              "mae_huf": 13707.180803461064,
+              "error_share": 0.16798384126463406
+            },
+            "90_to_99_percentile": {
+              "count": 2730,
+              "mae_huf": 116847.51205494507,
+              "error_share": 0.3221526459835638
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 1224653.2867656765,
+              "error_share": 0.37474458570564767
+            }
+          }
+        },
+        "group_median": {
+          "n": 30339,
+          "median_price_huf": 34689.0,
+          "mae_huf": 32344.04736972214,
+          "medae_huf": 9926.0,
+          "fraction_error_within_10000_huf": 0.5031807244800421,
+          "price_quantiles_huf": [
+            34689.0,
+            79371.0,
+            562112.0
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15171,
+              "mae_huf": 9161.928914046537,
+              "error_share": 0.14164638650352146
+            },
+            "50_to_90_percentile": {
+              "count": 12135,
+              "mae_huf": 12997.999543881338,
+              "error_share": 0.16073878147831908
+            },
+            "90_to_99_percentile": {
+              "count": 2730,
+              "mae_huf": 114923.49514102565,
+              "error_share": 0.3197244480626908
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 1223823.6415676568,
+              "error_share": 0.3778903839554687
+            }
+          }
+        },
+        "without_osm": {
+          "n": 30339,
+          "median_price_huf": 34689.0,
+          "mae_huf": 28650.102267230915,
+          "medae_huf": 8015.814775933679,
+          "fraction_error_within_10000_huf": 0.5890438050034609,
+          "price_quantiles_huf": [
+            34689.0,
+            79371.0,
+            562112.0
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15171,
+              "mae_huf": 7050.741361200513,
+              "error_share": 0.12306131564998012
+            },
+            "50_to_90_percentile": {
+              "count": 12135,
+              "mae_huf": 12368.579395285347,
+              "error_share": 0.1726760730013058
+            },
+            "90_to_99_percentile": {
+              "count": 2730,
+              "mae_huf": 89387.96331396847,
+              "error_share": 0.2807464352976976
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 1214939.9494581653,
+              "error_share": 0.42351617605101644
+            }
+          }
+        },
+        "with_osm": {
+          "n": 30339,
+          "median_price_huf": 34689.0,
+          "mae_huf": 28592.264895902863,
+          "medae_huf": 7997.800820964836,
+          "fraction_error_within_10000_huf": 0.5918454794159332,
+          "price_quantiles_huf": [
+            34689.0,
+            79371.0,
+            562112.0
+          ],
+          "bands": {
+            "lower_half": {
+              "count": 15171,
+              "mae_huf": 6991.004811267773,
+              "error_share": 0.1222655170137645
+            },
+            "50_to_90_percentile": {
+              "count": 12135,
+              "mae_huf": 12284.414363615027,
+              "error_share": 0.17184797427919304
+            },
+            "90_to_99_percentile": {
+              "count": 2730,
+              "mae_huf": 89398.51269767307,
+              "error_share": 0.2813475385362027
+            },
+            "top_1_percent": {
+              "count": 303,
+              "mae_huf": 1215415.4545146457,
+              "error_share": 0.4245389701708397
+            }
+          }
+        }
+      },
+      "paired_osm_improvement_huf": {
+        "mean": 57.83737132805437,
+        "bootstrap_95_percent": [
+          19.107800122568833,
+          100.8004978694524
+        ],
+        "fold_differences": [
+          22.19376263235512,
+          18.307723445980272,
+          7.865623805055146,
+          42.98214994799214,
+          46.14026468268187,
+          -52.933880842829566,
+          74.78806566793227,
+          110.6710110195468,
+          12.695852104501427,
+          85.12754328298163,
+          -31.766312174677633,
+          256.75217841565893,
+          90.77052533162995,
+          68.06961930308222,
+          115.9082571686834
+        ]
+      }
+    }
+  },
+  "snapshot": "2026-09-21",
+  "listings_sha256": "b93216f31079b771ea6f1a86d10dcfd376b8593dfc55958898bdd5ff050e0c57",
+  "validation_script_sha256": "0466e06d345a56505c8ba7311db29c463293396b9805d39fecd6d89f77a83d03"
+}

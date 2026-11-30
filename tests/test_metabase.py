@@ -50,4 +50,20 @@ def test_dashboard_queries_and_filters():
                 assert [r[1] for r in rows] == pytest.approx([float(v) for _, v in expected])
             if name == "Ingatlanok száma":
                 assert rows == [[expected_listings]]
+            if name == "Ingatlanok részletei":
+                assert len(rows) == expected_listings
+                assert all(row[1] == district for row in rows)
+                assert len({row[0] for row in rows}) == expected_listings
+                if rows and rows[0][3] is not None:
+                    capacity = str(rows[0][3])
+                    mapping = next(p for p in card["parameter_mappings"] if p["parameter_id"] == "capacity_filter")
+                    capacity_param = {"id": "capacity_filter", "type": "string/=", "value": [capacity],
+                                      "target": mapping["target"]}
+                    filtered = mb.api("POST", f"dashboard/{dashboard['id']}/dashcard/{card['id']}/card/{card['card_id']}/query",
+                                      {"parameters": params + [capacity_param]})
+                    assert filtered["status"] == "completed"
+                    assert filtered["data"]["rows"]
+                    assert all(str(row[3]) == capacity for row in filtered["data"]["rows"])
+            if name == "Árkvartilisek kerületenként (Ft/éj)" and title == "Piaci áráttekintés":
+                assert card["visualization_settings"]["click_behavior"]["parameterMapping"]["district"]["target"]["id"] == "district"
 

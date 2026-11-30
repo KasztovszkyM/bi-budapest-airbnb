@@ -6,7 +6,9 @@ SELECT s.source_snapshot_date::text AS snapshot, l.listing_id, l.district, l.roo
  CASE WHEN l.metro_count_1km > 0 THEN 'Van metróállomás' WHEN l.metro_count_1km = 0 THEN 'Nincs metróállomás'
       ELSE 'Ismeretlen' END AS metro_area,
  CASE WHEN l.tourism_count_1km > 0 THEN 'Van turisztikai pont' WHEN l.tourism_count_1km = 0 THEN 'Nincs turisztikai pont'
-      ELSE 'Ismeretlen' END AS tourism_area
+      ELSE 'Ismeretlen' END AS tourism_area,
+ l.bedrooms,l.bathrooms,l.metro_count_1km,l.tourism_count_1km,
+ l.accommodates::text AS capacity_filter
 FROM raw.listing r JOIN dwh.dim_snapshot s ON s.snapshot_key=r.batch_key
 JOIN dwh.dim_listing l USING (listing_id)
 LEFT JOIN dwh.fact_price_quote q ON q.snapshot_key=s.snapshot_key AND q.listing_key=l.listing_key;

@@ -88,7 +88,9 @@ class Metabase:
             tables = {t["name"]: t for t in self.api("GET", f"database/{db}/metadata")["tables"]
                       if t["schema"] == "reporting" and t["fields"]}
             if {"listing_market", "availability", "predictions"} <= tables.keys():
-                return tables
+                listing_fields = {field["name"] for field in tables["listing_market"]["fields"]}
+                if {"bedrooms", "bathrooms", "metro_count_1km", "tourism_count_1km", "capacity_filter"} <= listing_fields:
+                    return tables
             time.sleep(2)
         raise RuntimeError("A Metabase még nem látja a két riportnézetet.")
 

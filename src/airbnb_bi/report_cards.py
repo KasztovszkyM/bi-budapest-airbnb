@@ -2,16 +2,17 @@
 LABELS = {"snapshot": "Pillanatfelvétel", "district": "Kerület", "room_type": "Szállástípus",
           "month_label": "Hónap", "day_type": "Hétvége / hétköznap", "holiday_type": "Ünnepnap",
           "accommodates": "Férőhely", "day": "Nap", "metro_area": "Metró 1 km-en belül",
-          "tourism_area": "Turisztikai pont 1 km-en belül"}
+          "tourism_area": "Turisztikai pont 1 km-en belül", "capacity_filter": "Férőhely"}
 COMMON = ["snapshot", "district", "room_type"]
 PRICE = ["medián", "q1", "q3", "ajánlat"]
 PAGES = [
-    ("Piaci áráttekintés", "listing_market", COMMON,
-     "A listings pillanatfelvételben szereplő, ellenőrzött ajánlati árak forintban, éjszakánként. A hiányzó vagy kizárt ajánlatok csak az ingatlanszámban szerepelnek.", [
+    ("Piaci áráttekintés", "listing_market", COMMON + ["capacity_filter"],
+     "Az ellenőrzött ajánlati árak forintban, éjszakánként. A kerületi táblázat egy kerületére kattintva a szálláshelyek részletes listájára szűrhetsz. A listát 2000 sor felett szállástípusra és férőhelyre szűkítsd.", [
       ("Ingatlanok száma", "scalar", ["ingatlan"], []),
       ("Medián ajánlati ár (Ft/éj)", "scalar", ["medián"], []),
       ("Árkvartilisek kerületenként (Ft/éj)", "table", PRICE, ["district"]),
-      ("Árak szállástípus és férőhely szerint (Ft/éj)", "table", PRICE, ["room_type", "accommodates"])]),
+      ("Árak szállástípus és férőhely szerint (Ft/éj)", "table", PRICE, ["room_type", "accommodates"]),
+      ("Ingatlanok részletei", "table", [], [])]),
     ("Naptári elérhetőség", "availability", COMMON + ["month_label", "day_type", "holiday_type"],
      "A snapshot előretekintő naptára. Az elérhetőnek jelölt ingatlan–napok arányát az előrefoglalási horizont és a házigazdai tiltások is befolyásolják. Kattints egy havi oszlopra a napi részletekhez.", [
       ("Havi elérhetőség (%) – kattints egy hónapra", "bar", ["arány"], ["month_label"]),
@@ -78,7 +79,13 @@ def configure(mb, db, tables, collection, snapshot):
                                        ("predicted_huf", "Becsült (Ft/éj)"), ("absolute_error_huf", "MAE (Ft/éj)")]]}
             else:
                 fields = {f["name"]: f for f in table["fields"]}
-                query = {"source-table": table["id"], "aggregation": [metric(k) for k in measures]}
+                query = {"source-table": table["id"]}
+                if name == "Ingatlanok részletei":
+                    query["fields"] = [field(k) for k in ("listing_id", "district", "room_type",
+                        "accommodates", "bedrooms", "bathrooms", "price_huf", "metro_count_1km", "tourism_count_1km")]
+                    query["limit"] = 20000
+                else:
+                    query["aggregation"] = [metric(k) for k in measures]
             if groups:
                 query["breakout"] = [field(k) if k != "day" else
                                      ["field", fields[k]["id"], {"temporal-unit": "day"}] for k in groups]
@@ -95,6 +102,10 @@ def configure(mb, db, tables, collection, snapshot):
                 settings["click_behavior"] = {"type": "crossfilter", "parameterMapping": {"month_label": {
                     "id": "month_label", "source": {"type": "column", "id": "month_label", "name": "month_label"},
                     "target": {"type": "parameter", "id": "month_label"}}}}
+            if name == "Árkvartilisek kerületenként (Ft/éj)":
+                settings["click_behavior"] = {"type": "crossfilter", "parameterMapping": {"district": {
+                    "id": "district", "source": {"type": "column", "id": "district", "name": "district"},
+                    "target": {"type": "parameter", "id": "district"}}}}
             half = index < 2 and table_name == "listing_market"
             row = (0 if half else (index-1)*6) if table_name == "listing_market" else index*6
             layout.append({"id": placed.get(card, -index-1), "card_id": card, "row": row + 2,

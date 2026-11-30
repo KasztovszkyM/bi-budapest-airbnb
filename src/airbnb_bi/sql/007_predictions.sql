@@ -5,5 +5,6 @@ CREATE TABLE IF NOT EXISTS dwh.price_predictions (
 );
 CREATE OR REPLACE VIEW reporting.predictions AS
 SELECT p.snapshot::text AS snapshot,l.district,l.room_type,l.accommodates,
- p.actual_huf,p.predicted_huf,abs(p.actual_huf-p.predicted_huf) AS absolute_error_huf
+ p.actual_huf,p.predicted_huf,abs(p.actual_huf-p.predicted_huf) AS absolute_error_huf,
+ l.accommodates::text AS capacity_filter
 FROM dwh.price_predictions p JOIN dwh.dim_listing l USING (listing_id);

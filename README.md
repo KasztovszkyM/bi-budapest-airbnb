@@ -110,13 +110,15 @@ docker compose up -d --wait
 .\.venv\Scripts\python -m airbnb_bi.metabase
 ```
 
-A telepítő kiírja a három helyi dashboard címét. A **Budapest Airbnb – piaci riportok** gyűjteményben tíz, a grafikus kérdéskészítőben szerkeszthető kérdés található. Üres Metabase első beállításakor a helyi admin belépési adatai a Gitből kizárt `.env.metabase` fájlba kerülnek. Már beállított példánynál az `MB_ADMIN_EMAIL` és `MB_ADMIN_PASSWORD` változókkal add meg a helyi adminfiókot. A PostgreSQL-kapcsolat külön olvasói szereppel a `reporting` séma két nézetét éri el. Az ismételt telepítés név szerint frissíti a generált kérdéseket és a dashboardok elrendezését. Saját változatot másik gyűjteménybe másolj.
+A telepítő kiírja a három helyi dashboard címét. A **Budapest Airbnb – piaci riportok** gyűjteményben a grafikus kérdéskészítőben szerkeszthető kérdések találhatók. Üres Metabase első beállításakor a helyi admin belépési adatai a Gitből kizárt `.env.metabase` fájlba kerülnek. Már beállított példánynál az `MB_ADMIN_EMAIL` és `MB_ADMIN_PASSWORD` változókkal add meg a helyi adminfiókot. A PostgreSQL-kapcsolat külön olvasói szereppel a `reporting` séma nézeteit éri el. Az ismételt telepítés név szerint frissíti a generált kérdéseket és a dashboardok elrendezését. Saját változatot másik gyűjteménybe másolj.
 
 | Riport | Mit mutat és hogyan használható? |
 |---|---|
-| Piaci áráttekintés | Ingatlanszám, medián és kvartilisek Ft/éj egységben. A kerület- és szállástípusszűrő a darabszámot és az árstatisztikákat együtt frissíti. A férőhely szerinti bontás külön táblában látható. |
+| Piaci áráttekintés | Ingatlanszám, medián és kvartilisek Ft/éj egységben. A kerületi táblázat egy kerületére kattintva az egyedi ingatlanok és jellemzőik listája szűkül. A Metabase egy lekérdezésben 2000 részletsort jelenít meg, ezért nagyobb kerület esetén a szállástípus és a férőhely szűrővel lehet tovább szűkíteni. |
 | Naptári elérhetőség | A havi oszlopra kattintva a napi grafikon és a napok jellege szerinti táblázat a kiválasztott hónapra szűkül. A Hónap szűrő törlésével visszatér a teljes időszak. A százalék számlálója az elérhető, nevezője az összes megfigyelt ingatlan–nap. |
-| Lokáció és árbecslés | Az ellenőrzött ajánlatok összevetése metró- és turisztikai környezet, valamint kerület szerint. A modell becslései és hibamutatói az E fázisban kerülnek ide. |
+| Lokáció és árbecslés | Az ellenőrzött ajánlatok összevetése metró- és turisztikai környezet, valamint kerület szerint. Az utolsó táblázat az elkülönített tesztingatlanok becsléseit és hibamutatóit mutatja. |
+
+A forrásban a `neighbourhood` mező mind a 11 240 ingatlannál üres, ezért köztes városrészszintet nem lehet belőle megbízhatóan kialakítani.
 
 A telepítéskor elérhető legutolsó snapshot az alapértelmezett. Mindhárom oldal külön szűrhető. A beépített felület nyelve a Metabase felhasználói nyelvi beállításától függ.
 
@@ -125,7 +127,9 @@ $env:AIRBNB_TEST_METABASE = "1"
 .\.venv\Scripts\python -m pytest -q tests/test_metabase.py
 ```
 
-Az elfogadási próba mind a tíz kérdést a dashboardhoz tartozó szűrőkkel futtatja. Az ingatlanszámot és a kiválasztott hónap napi arányait közvetlen adattárházi lekérdezéssel is összeveti.
+Az elfogadási próba a kérdéseket a dashboardhoz tartozó szűrőkkel futtatja. Az ingatlanszámot, az egyedi ingatlanok számát és a kiválasztott hónap napi arányait közvetlen adattárházi lekérdezéssel is összeveti.
+
+Az izolált újratelepítési próbában külön virtuális környezet, Compose-projekt, portok és üres kötetek készültek. Az öt job a 100 ingatlanos mintán a helyi forrás- és API-cache-fájlokkal futott. A mintán a modelltanítás, a három riport telepítése és a Metabase elfogadási tesztje is sikerült. A próba a teljes állomány friss letöltését nem vizsgálta.
 
 A 2026-09-21-i snapshot teljes kínálata 11 240 ingatlan, a 10 080 elfogadott ajánlat mediánja 34 629,84 Ft/éj. A böngészős próbán az I. kerület kiválasztása 418 ingatlanra szűkítette a mutatót. A decemberi oszlopra kattintva a napi kérdés 2026. december 1–31. közötti 31 értéket adott vissza.
 
@@ -147,5 +151,28 @@ A verziózott `artifacts/<snapshot>-<verzió>/` mappa tartalmazza a tanított mo
 
 Bemutatón indítsd el a Compose-t, nyisd meg a piaci áttekintést, válassz kerületet, majd a naptári riportban kattints egy hónapra. A lokációs oldalon hasonlítsd össze a tesztadatok megfigyelt és becsült átlagát és a MAE-t. Az `evaluation.json` tartalmazza az összes baseline és az OSM-abláció hibáját.
 
+Például a 2026. szeptemberi snapshotban az I. kerületi elfogadott ajánlatok mediánja 39 286 Ft/éj, a VII. kerületé 33 415 Ft/éj. A különbség leíró összehasonlítás, a két kerület ingatlanösszetétele eltérhet.
+
 A 2026-09-21-i snapshot 10 080 elfogadott árajánlatából 8 064 került tanításra és 2 016 tesztre. A teszt MAE az összmediánnál 26 142 Ft/éj, a kerület és szállástípus szerinti mediánnál 25 811 Ft/éj. A gradiensnöveléses modell OSM nélkül 22 414 Ft/éj, OSM-mutatókkal 22 351 Ft/éj hibát ért el. A validáció az OSM-mutatós modellt választotta. A korábbi véletlen erdős kísérlet tesztadatai és az új felosztás részben átfednek, ezért az eredményt ugyanazon adatkészleten végzett feltáró összehasonlításként kell értelmezni.
+
+## Ismételt modellvalidáció és árküszöb
+
+```powershell
+$env:OMP_NUM_THREADS = "1"
+.\.venv\Scripts\python -m airbnb_bi.validate_model --snapshot-date 2026-09-21 --input-dir example-data
+```
+
+Az előre rögzített eljárás ingatlanonként elkülönített, háromszor ismételt ötrészes keresztvalidációt használ, 20261130-as véletlenmaggal. A baseline, az OSM nélküli és az OSM-es modell ugyanazokon a tesztingatlanokon szerepel. Az eredeti, egész adatállományra vonatkozó felosztást alkalmazza mindhárom küszöbre, a küszöb feletti ajánlatokat a tanító- és teszthalmazból is kizárja. A [teljes aggregált eredmény](docs/model_validation.json) tartalmazza a részeredményeket és a szkripthash-t.
+
+| Felső árhatár | Ingatlan | Medián ár | Csoportos medián MAE | Modell MAE OSM nélkül | Modell MAE OSM-mel |
+|---|---:|---:|---:|---:|---:|
+| 500 000 Ft/éj | 10 006 | 34 433 | 19 974 | 16 364 | 16 338 |
+| 1 000 000 Ft/éj | 10 080 | 34 630 | 24 537 | 20 848 | 20 780 |
+| Felső határ nélkül | 10 113 | 34 689 | 32 344 | 28 650 | 28 592 |
+
+Az 1 milliós küszöb korábbi, konzervatív felülvizsgálati döntés volt. A táblázat érzékenységvizsgálat, önmagában nem igazolja a határértéket. A 33 magasabb ajánlat árvizsgálat céljából a RAW-ban megmarad. A határ nélküli kísérlet csak az ellenőrzött pénznemű, pozitív ajánlatokat használja.
+
+Az 1 milliós határnál a medián abszolút hiba 7 906 Ft/éj, és a becslések 59,5%-a legfeljebb 10 000 Ft-tal tér el a forrástól. A legdrágább 1% az összes abszolút hiba 26,8%-át adja, a legdrágább 10% közel 60%-át. A hibát a drágább ajánlatok erősen befolyásolják, a többi ársávban is marad hiba.
+
+Az OSM-es modell párosított átlagos hibacsökkenése az 1 milliós küszöbnél 67 Ft/éj. A három ismétlésen át ingatlanonként átlagolt hibakülönbségek bootstrap-intervalluma 27–108 Ft/éj. Ez az adott keresztvalidációs becslések újramintázásának bizonytalanságát mutatja, az újratanítás és új snapshot teljes bizonytalanságát nem. Az 500 ezres küszöbnél az intervallum átfogja a nullát. Az adatállományt korábbi modellkísérletekben is használtuk, ezért ez a validáció nem független külső teszt.
 
