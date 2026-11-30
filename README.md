@@ -99,11 +99,53 @@ $env:AIRBNB_TEST_POSTGRES = "1"
 .\.venv\Scripts\python -m pytest -q
 ```
 
-Az offline egységtesztek apró, mesterséges bemenetet használnak. Az integrációs teszt az elkülönített PostgreSQL-adatbázison ellenőrzi a duplikált kulcs elutasítását, a visszagörgetést, az ajánlatok szűrését, a dátumlefedettséget és a megismételhető betöltést. Az eredmények megtekintéséhez nyisd meg a [helyi Metabase-t](http://localhost:3000). Az első beállítás után a PostgreSQL-adatforrás belső gépneve `postgres`, portja `5432`, az adatbázis és a felhasználó neve `airbnb`. A napi nézet a `dwh` sémában található.
+Az offline egységtesztek kis tesztadatokat használnak. A PostgreSQL-integrációs próbák az elkülönített tesztadatbázison futnak. A Metabase-próba a telepített riportok válaszait ellenőrzi.
+
+## Metabase-riportok (D fázis)
+
+A C fázisban feltöltött adatbázison, a projekt gyökerében futtasd:
+
+```powershell
+docker compose up -d --wait
+.\.venv\Scripts\python -m airbnb_bi.metabase
+```
+
+A telepítő kiírja a három helyi dashboard címét. A **Budapest Airbnb – piaci riportok** gyűjteményben tíz, a grafikus kérdéskészítőben szerkeszthető kérdés található. Üres Metabase első beállításakor a helyi admin belépési adatai a Gitből kizárt `.env.metabase` fájlba kerülnek. Már beállított példánynál az `MB_ADMIN_EMAIL` és `MB_ADMIN_PASSWORD` változókkal add meg a helyi adminfiókot. A PostgreSQL-kapcsolat külön olvasói szereppel a `reporting` séma két nézetét éri el. Az ismételt telepítés név szerint frissíti a generált kérdéseket és a dashboardok elrendezését. Saját változatot másik gyűjteménybe másolj.
+
+| Riport | Mit mutat és hogyan használható? |
+|---|---|
+| Piaci áráttekintés | Ingatlanszám, medián és kvartilisek Ft/éj egységben. A kerület- és szállástípusszűrő a darabszámot és az árstatisztikákat együtt frissíti. A férőhely szerinti bontás külön táblában látható. |
+| Naptári elérhetőség | A havi oszlopra kattintva a napi grafikon és a napok jellege szerinti táblázat a kiválasztott hónapra szűkül. A Hónap szűrő törlésével visszatér a teljes időszak. A százalék számlálója az elérhető, nevezője az összes megfigyelt ingatlan–nap. |
+| Lokáció és árbecslés | Az ellenőrzött ajánlatok összevetése metró- és turisztikai környezet, valamint kerület szerint. A modell becslései és hibamutatói az E fázisban kerülnek ide. |
+
+A telepítéskor elérhető legutolsó snapshot az alapértelmezett. Mindhárom oldal külön szűrhető. A beépített felület nyelve a Metabase felhasználói nyelvi beállításától függ.
+
+```powershell
+$env:AIRBNB_TEST_METABASE = "1"
+.\.venv\Scripts\python -m pytest -q tests/test_metabase.py
+```
+
+Az elfogadási próba mind a tíz kérdést a dashboardhoz tartozó szűrőkkel futtatja. Az ingatlanszámot és a kiválasztott hónap napi arányait közvetlen adattárházi lekérdezéssel is összeveti.
+
+A 2026-09-21-i snapshot teljes kínálata 11 240 ingatlan, a 10 080 elfogadott ajánlat mediánja 34 629,84 Ft/éj. A böngészős próbán az I. kerület kiválasztása 418 ingatlanra szűkítette a mutatót. A decemberi oszlopra kattintva a napi kérdés 2026. december 1–31. közötti 31 értéket adott vissza.
 
 ## Kapcsolat a tananyaggal
 
 A helyi PDF-specifikáció két megfigyelési szintet határoz meg. A javított táblanév `fact_daily_availability`. A közös dimenziók és két ténytábla a *Modern adattárolási technikák* 13–22. oldalán tárgyalt galaxis-sémát követi. A forrás–előkészítés–adattárház felosztást a BI-architektúra és ETL előadások, a külön végrehajtható jobokat a *Python pipeline* diasor, a köteteket a Docker Compose-ról szóló 16–19. dia alapozza meg. A Metabase a nyílt BI-eszközökről szóló előadás 41–47. oldalához kapcsolódik. A csatolt PDF-ek helye `lecture-materials/`.
 
-A következő, D fázis a három Metabase-riport, a működő szűrés és a lefúrás elkészítése. Az ajánlatiár-modell külön fázist alkot.
+## Árbecslés és bemutató
+
+```powershell
+.\.venv\Scripts\python -m pip install -c constraints.txt -e ".[test]"
+.\.venv\Scripts\python -m airbnb_bi.train --snapshot-date 2026-09-21 --input-dir example-data
+.\.venv\Scripts\python -m airbnb_bi.metabase
+```
+
+A modell a validált forintajánlatokat használja. A 43-as véletlenmaggal létrehozott, ingatlanonként elkülönített 80/20-as felosztáson összmediánt, kerület és szállástípus szerinti mediánt, valamint abszolút hibára optimalizált gradiensnöveléses modellt értékel. Az OSM-mutatók használatáról a tanítóhalmazból elkülönített validációs rész dönt. A modell az ingatlanjellemzőkből dolgozik, a célár és árból származó változók nem szerepelnek bemenetként. Az ingatlantípushoz a betöltött snapshot hash-ével ellenőrzött eredeti listings fájl szükséges.
+
+A verziózott `artifacts/<snapshot>-<verzió>/` mappa tartalmazza a tanított modelleket és az `evaluation.json` kiértékelést. A modell a tanító részhalmazon illesztett. A DWH és a lokációs dashboard kizárólag az elkülönített tesztingatlanok tényleges és becsült ajánlatait, valamint az átlagos abszolút hibát mutatja. A számok egyetlen snapshot keresztmetszetére vonatkoznak, az OSM-adatok időpontja későbbi. A forint/éj érték ajánlati árat jelent. Az 1 millió Ft feletti vagy egyéb okból kizárt árak a modell értékelésében sem szerepelnek.
+
+Bemutatón indítsd el a Compose-t, nyisd meg a piaci áttekintést, válassz kerületet, majd a naptári riportban kattints egy hónapra. A lokációs oldalon hasonlítsd össze a tesztadatok megfigyelt és becsült átlagát és a MAE-t. Az `evaluation.json` tartalmazza az összes baseline és az OSM-abláció hibáját.
+
+A 2026-09-21-i snapshot 10 080 elfogadott árajánlatából 8 064 került tanításra és 2 016 tesztre. A teszt MAE az összmediánnál 26 142 Ft/éj, a kerület és szállástípus szerinti mediánnál 25 811 Ft/éj. A gradiensnöveléses modell OSM nélkül 22 414 Ft/éj, OSM-mutatókkal 22 351 Ft/éj hibát ért el. A validáció az OSM-mutatós modellt választotta. A korábbi véletlen erdős kísérlet tesztadatai és az új felosztás részben átfednek, ezért az eredményt ugyanazon adatkészleten végzett feltáró összehasonlításként kell értelmezni.
 

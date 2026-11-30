@@ -58,6 +58,7 @@ def main():
                 script(conn, "001_schema.sql")
                 script(conn, "003_full.sql")
                 script(conn, "004_enrichment.sql")
+                script(conn, "006_reports.sql")
                 pipeline = JOBS if args.with_external else LOCAL_JOBS
                 for job in pipeline if args.job == "run-all" else [args.job]:
                     started_at = datetime.now(timezone.utc)

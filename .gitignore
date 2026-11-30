@@ -231,5 +231,6 @@ lecture-materials
 data/raw/*
 !data/raw/.gitkeep
 data/cache/
+artifacts/
 .env.*
 !.env.example
